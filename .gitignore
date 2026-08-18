@@ -1,0 +1,21 @@
+# Secrets — never commit real API keys / JWT secrets
+.env
+backend/.env
+
+# Python
+**/venv/
+**/__pycache__/
+**/*.pyc
+*.egg-info/
+
+# Local SQLite dev database
+**/*.db
+
+# OS/editor cruft
+.DS_Store
+.vscode/
+.idea/
+
+# Playwright
+**/test-results/
+**/playwright-report/

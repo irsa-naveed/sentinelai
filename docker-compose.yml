@@ -1,0 +1,41 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sentinelai
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-in-prod}
+      POSTGRES_DB: sentinelai
+    volumes:
+      - sentinelai_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sentinelai"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg2://sentinelai:${POSTGRES_PASSWORD:-change-me-in-prod}@db:5432/sentinelai
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in your .env file before deploying}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-60}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:?Set GEMINI_API_KEY in your .env file before deploying}
+      JUDGE_MODEL: ${JUDGE_MODEL:-gemini-3.6-flash}
+      MUTATION_MODEL: ${MUTATION_MODEL:-gemini-3.6-flash}
+      DEMOBOT_MODEL: ${DEMOBOT_MODEL:-gemini-3.6-flash}
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+      ENV: production
+    ports:
+      - "${APP_PORT:-8000}:8000"
+
+volumes:
+  sentinelai_pgdata:
